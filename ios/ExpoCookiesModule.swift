@@ -77,8 +77,9 @@ public class ExpoCookiesModule: Module {
       properties[.secure] = "TRUE"
     }
 
+    // HTTPOnly is set using the "HttpOnly" string key, not a property
     if httpOnly {
-      properties[HTTPCookiePropertyKey(rawValue: "HttpOnly")] = "TRUE"
+      properties[HTTPCookiePropertyKey("HttpOnly")] = "TRUE"
     }
 
     guard let httpCookie = HTTPCookie(properties: properties) else {
