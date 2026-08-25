@@ -9,7 +9,7 @@ public class ExpoCookiesModule: Module {
 
     AsyncFunction("set") { (url: String, cookie: [String: Any], useWebKit: Bool, promise: Promise) in
       self.setCookie(url: url, cookie: cookie, useWebKit: useWebKit, promise: promise)
-    }
+    }.runOnQueue(.main)
 
     AsyncFunction("setFromResponse") { (url: String, cookieHeader: String, promise: Promise) in
       self.setFromResponseHeader(url: url, cookieHeader: cookieHeader, promise: promise)
@@ -17,19 +17,19 @@ public class ExpoCookiesModule: Module {
 
     AsyncFunction("get") { (url: String, useWebKit: Bool, promise: Promise) in
       self.getCookies(url: url, useWebKit: useWebKit, promise: promise)
-    }
+    }.runOnQueue(.main)
 
     AsyncFunction("getAll") { (useWebKit: Bool, promise: Promise) in
       self.getAllCookies(useWebKit: useWebKit, promise: promise)
-    }
+    }.runOnQueue(.main)
 
     AsyncFunction("clearAll") { (useWebKit: Bool, promise: Promise) in
       self.clearAllCookies(useWebKit: useWebKit, promise: promise)
-    }
+    }.runOnQueue(.main)
 
     AsyncFunction("clearByName") { (url: String, name: String, useWebKit: Bool, promise: Promise) in
       self.clearCookieByName(url: url, name: name, useWebKit: useWebKit, promise: promise)
-    }
+    }.runOnQueue(.main)
 
     AsyncFunction("flush") { (promise: Promise) in
       // iOS doesn't need explicit flushing
@@ -157,11 +157,12 @@ public class ExpoCookiesModule: Module {
   private func clearAllCookies(useWebKit: Bool, promise: Promise) {
     if useWebKit {
       if #available(iOS 11.0, *) {
-        WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+        let cookieStore = WKWebsiteDataStore.default().httpCookieStore
+        cookieStore.getAllCookies { cookies in
           let group = DispatchGroup()
           for cookie in cookies {
             group.enter()
-            WKWebsiteDataStore.default().httpCookieStore.delete(cookie) {
+            cookieStore.delete(cookie) {
               group.leave()
             }
           }
@@ -190,13 +191,14 @@ public class ExpoCookiesModule: Module {
 
     if useWebKit {
       if #available(iOS 11.0, *) {
-        WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+        let cookieStore = WKWebsiteDataStore.default().httpCookieStore
+        cookieStore.getAllCookies { cookies in
           let cookieToDelete = cookies.first { cookie in
             cookie.name == name && (cookie.domain == urlObj.host || cookie.domain.hasPrefix("." + (urlObj.host ?? "")))
           }
 
           if let cookie = cookieToDelete {
-            WKWebsiteDataStore.default().httpCookieStore.delete(cookie) {
+            cookieStore.delete(cookie) {
               promise.resolve(true)
             }
           } else {
